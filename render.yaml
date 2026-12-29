@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: claude-prompt-sender
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Optional: set a passcode so nobody else can use your deployed URL
+      - key: APP_PASSWORD
+        sync: false

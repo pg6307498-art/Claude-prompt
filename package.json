@@ -1,0 +1,15 @@
+{
+  "name": "claude-render-sender",
+  "version": "1.0.0",
+  "description": "Mobile-friendly Render web app to relay prompts to Claude (claude.ai session + chat URL or official Anthropic Messages API).",
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

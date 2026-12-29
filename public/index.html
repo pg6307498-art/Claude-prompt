@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Claude Prompt Sender</title>
+  <meta name="description" content="Send prompts to Claude via your claude.ai session and chat URL or the official Anthropic API, hosted on Render." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --bg-inset: #efece5;
+      --surface: #ffffff;
+      --ink: #1a1916;
+      --ink-secondary: #5e5a52;
+      --ink-muted: #8a8479;
+      --border: rgba(26, 25, 22, 0.1);
+      --border-strong: rgba(26, 25, 22, 0.18);
+      --accent: #c15f3c;
+      --accent-hover: #a74e2f;
+      --accent-soft: rgba(193, 95, 60, 0.11);
+      --ok: #2d6a4f;
+      --ok-soft: rgba(45, 106, 79, 0.11);
+      --err: #a42c2c;
+      --err-soft: rgba(164, 44, 44, 0.09);
+      --shadow: 0 1px 2px rgba(26, 25, 22, 0.04), 0 14px 36px rgba(26, 25, 22, 0.055);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(193, 95, 60, 0.05), transparent 70%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+      line-height: 1.5;
+      padding: 28px 16px 56px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: clamp(1.85rem, 5vw, 2.35rem);
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      margin: 0 0 6px;
+    }
+
+    .subtitle {
+      margin: 0 auto 20px;
+      max-width: 500px;
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      padding: 4px;
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      gap: 2px;
+      max-width: 100%;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 8px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .mode-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(26, 25, 22, 0.08), 0 0 0 1px rgba(26, 25, 22, 0.05);
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+    }
+
+    .panel[hidden] {
+      display: none;
+    }
+
+    .auth-bar {
+      margin-bottom: 18px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+    }
+
+    .auth-bar[hidden] {
+      display: none;
+    }
+
+    .notice {
+      font-size: 0.82rem;
+      line-height: 1.48;
+      color: var(--ink-secondary);
+      background: var(--bg-inset);
+      padding: 11px 13px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 18px;
+    }
+
+    .notice strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .form-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .row-model {
+      display: grid;
+      grid-template-columns: 1.6fr 0.7fr;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .label-hint {
+      font-size: 0.75rem;
+      color: var(--ink-muted);
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      line-height: 1.4;
+    }
+
+    .chip.ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .chip.err {
+      background: var(--err-soft);
+      color: var(--err);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="url"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 0.95rem;
+      color: var(--ink);
+      background: #fdfcfa;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 11px 12px;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    input.mono {
+      font-family: var(--font-mono);
+      font-size: 0.83rem;
+    }
+
+    .input-wrap input {
+      padding-right: 42px;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.55;
+    }
+
+    textarea.compact {
+      min-height: 68px;
+    }
+
+    .icon-btn {
+      position: absolute;
+      right: 6px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      color: var(--ink);
+      background: var(--bg-inset);
+    }
+
+    details.advanced {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    details.advanced summary {
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      user-select: none;
+    }
+
+    details.advanced summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.advanced summary svg {
+      transition: transform 150ms ease;
+    }
+
+    details.advanced[open] summary svg {
+      transform: rotate(90deg);
+    }
+
+    .advanced-body {
+      margin-top: 12px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-top: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 500;
+      padding: 11px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 140ms ease, opacity 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--bg-inset);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      color: var(--err);
+      border-color: rgba(164, 44, 44, 0.28);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--err-soft);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.76rem;
+    }
+
+    .response-card {
+      margin-top: 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: #faf9f6;
+      overflow: hidden;
+    }
+
+    .response-card[hidden] {
+      display: none;
+    }
+
+    .response-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 14px;
+      background: var(--bg-inset);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.77rem;
+      color: var(--ink-secondary);
+      flex-wrap: wrap;
+    }
+
+    .response-body {
+      padding: 14px 16px;
+      font-size: 0.92rem;
+      line-height: 1.62;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 55vh;
+      overflow-y: auto;
+    }
+
+    .response-body.error {
+      color: var(--err);
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+    }
+
+    .thread {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .thread[hidden] {
+      display: none;
+    }
+
+    .msg {
+      padding: 12px 15px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user {
+      background: var(--bg-inset);
+      border: 1px solid var(--border);
+      align-self: flex-end;
+      max-width: 92%;
+    }
+
+    .msg.assistant {
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .msg.error {
+      background: var(--err-soft);
+      border: 1px solid rgba(164, 44, 44, 0.22);
+      color: var(--err);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .msg-role {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+    }
+
+    .msg-meta {
+      font-family: var(--font-mono);
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 7px;
+      height: 14px;
+      background: var(--accent);
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 900ms steps(1) infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 18px;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      line-height: 1.5;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: #fff;
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 9px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 160ms ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 600px) {
+      .panel {
+        padding: 18px 15px;
+      }
+      .row-2, .row-model {
+        grid-template-columns: 1fr;
+      }
+      .actions .btn-primary {
+        flex: 1 1 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Claude Prompt Sender</h1>
+      <p class="subtitle">Relay prompts from your phone through your Render backend to a <strong>claude.ai</strong> chat or the official Anthropic API.</p>
+      <div class="mode-switch" role="tablist" aria-label="Sending mode">
+        <button class="mode-btn" id="tab-session" type="button" role="tab" aria-selected="true" aria-controls="panel-session">
+          Session &amp; Chat URL
+        </button>
+        <button class="mode-btn" id="tab-api" type="button" role="tab" aria-selected="false" aria-controls="panel-api">
+          Direct API
+        </button>
+      </div>
+    </header>
+
+    <div class="auth-bar" id="auth-bar" hidden>
+      <div class="field">
+        <div class="label-row">
+          <label for="app-password">App Access Password</label>
+          <span class="label-hint">Matches <code>APP_PASSWORD</code> on Render</span>
+        </div>
+        <div class="input-wrap">
+          <input id="app-password" type="password" class="mono" placeholder="Enter your Render app password" autocomplete="off" />
+          <button class="icon-btn" type="button" data-toggle="app-password" aria-label="Show password">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <main>
+      <!-- PANEL 1: Session + Chat URL -->
+      <section class="panel" id="panel-session" role="tabpanel" aria-labelledby="tab-session">
+        <div class="notice">
+          <strong>Heads up:</strong> Sent via your Render server so browser CORS/Cookie limits don't apply. If <code>claude.ai</code> blocks Render's IP with Cloudflare bot protection, use the <strong>Direct API</strong> tab instead.
+        </div>
+
+        <form class="form-grid" id="session-form" autocomplete="off" novalidate>
+          <div class="field">
+            <div class="label-row">
+              <label for="session-key">Claude Session ID</label>
+              <span class="label-hint"><code>sessionKey</code> cookie</span>
+            </div>
+            <div class="input-wrap">
+              <input id="session-key" type="password" class="mono" placeholder="sk-ant-sid01-..." spellcheck="false" autocomplete="off" />
+              <button class="icon-btn" type="button" data-toggle="session-key" aria-label="Show session ID">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="chat-url">Chat URL</label>
+              <span id="chat-id-status" class="label-hint">UUID extracted automatically</span>
+            </div>
+            <input id="chat-url" type="url" class="mono" placeholder="https://claude.ai/chat/xxxxxxxx-xxxx-..." spellcheck="false" />
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="session-prompt">Prompt</label>
+              <span id="session-char-count" class="label-hint">0 chars</span>
+            </div>
+            <textarea id="session-prompt" placeholder="Write the prompt to send to this Claude chat..."></textarea>
+          </div>
+
+          <details class="advanced">
+            <summary>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              Optional: Organization ID &amp; Timezone
+            </summary>
+            <div class="advanced-body">
+              <div class="row-2">
+                <div class="field">
+                  <div class="label-row">
+                    <label for="org-id">Organization ID</label>
+                    <span class="label-hint"><code>lastActiveOrg</code> cookie</span>
+                  </div>
+                  <input id="org-id" type="text" class="mono" placeholder="Auto-detected if blank" spellcheck="false" />
+                </div>
+                <div class="field">
+                  <label for="timezone-input">Timezone</label>
+                  <input id="timezone-input" type="text" class="mono" placeholder="UTC" spellcheck="false" />
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <div class="actions">
+            <button class="btn btn-primary" type="submit" id="btn-session-send">
+              Send Prompt
+            </button>
+            <button class="btn btn-danger" type="button" id="btn-session-stop" hidden>
+              Stop
+            </button>
+            <button class="btn" type="button" id="btn-open-chat">
+              Copy &amp; Open Chat
+            </button>
+          </div>
+        </form>
+
+        <div class="response-card" id="session-response-card" hidden>
+          <div class="response-head">
+            <span id="session-response-meta">Claude reply</span>
+            <button class="btn btn-sm" type="button" id="btn-copy-session-reply">Copy</button>
+          </div>
+          <div class="response-body" id="session-response-body"></div>
+        </div>
+      </section>
+
+      <!-- PANEL 2: Official Anthropic API -->
+      <section class="panel" id="panel-api" role="tabpanel" aria-labelledby="tab-api" hidden>
+        <div class="notice">
+          Calls the official <strong>Anthropic Messages API</strong> through your Render backend (no Cloudflare blocks, live streaming). Uses an API key from <code>platform.claude.com</code>.
+        </div>
+
+        <form class="form-grid" id="api-form" autocomplete="off" novalidate>
+          <div class="field">
+            <label for="api-key">Anthropic API Key</label>
+            <div class="input-wrap">
+              <input id="api-key" type="password" class="mono" placeholder="sk-ant-api03-..." spellcheck="false" autocomplete="off" />
+              <button class="icon-btn" type="button" data-toggle="api-key" aria-label="Show API key">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="row-model">
+            <div class="field">
+              <label for="api-model">Model</label>
+              <select id="api-model">
+                <option value="claude-sonnet-5-6" selected>claude-sonnet-5-6 (Balanced)</option>
+                <option value="claude-opus-5-6">claude-opus-5-6 (Most capable)</option>
+                <option value="claude-haiku-5-5">claude-haiku-5-5 (Fastest)</option>
+                <option value="claude-fable-5-2">claude-fable-5-2</option>
+                <option value="__custom__">Custom model ID...</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="api-max-tokens">Max Tokens</label>
+              <input id="api-max-tokens" type="number" min="1" max="128000" value="2048" />
+            </div>
+          </div>
+
+          <div class="field" id="custom-model-wrap" hidden>
+            <label for="api-custom-model">Custom Model ID</label>
+            <input id="api-custom-model" type="text" class="mono" placeholder="e.g. claude-sonnet-5-6" spellcheck="false" />
+          </div>
+
+          <details class="advanced">
+            <summary>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+              Optional: System prompt
+            </summary>
+            <div class="advanced-body">
+              <div class="field">
+                <label for="api-system">System Prompt</label>
+                <textarea id="api-system" class="compact" placeholder="You are a concise, helpful assistant."></textarea>
+              </div>
+            </div>
+          </details>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="api-prompt">Prompt</label>
+              <span id="api-char-count" class="label-hint">0 chars</span>
+            </div>
+            <textarea id="api-prompt" placeholder="Ask Claude anything..."></textarea>
+          </div>
+
+          <div class="actions">
+            <button class="btn btn-primary" type="submit" id="btn-api-send">Send to Claude</button>
+            <button class="btn btn-danger" type="button" id="btn-api-stop" hidden>Stop</button>
+            <button class="btn" type="button" id="btn-api-clear" hidden>Clear Thread</button>
+          </div>
+        </form>
+
+        <div class="thread" id="api-thread" hidden></div>
+      </section>
+    </main>
+
+    <footer>
+      Keys and session IDs are never stored on the server or in localStorage — they pass straight through memory per request.
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+      const state = {
+        sessionAbort: null,
+        apiAbort: null,
+        apiMessages: [],
+        toastTimer: null,
+      };
+
+      // Init timezone
+      try {
+        $("timezone-input").value = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+      } catch {
+        $("timezone-input").value = "UTC";
+      }
+
+      // Check if server requires APP_PASSWORD
+      fetch("/api/config")
+        .then((r) => (r.ok ? r.json() : { authRequired: false }))
+        .then((cfg) => {
+          $("auth-bar").hidden = !cfg.authRequired;
+        })
+        .catch(() => {});
+
+      function toast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(state.toastTimer);
+        state.toastTimer = setTimeout(() => el.classList.remove("show"), 2100);
+      }
+
+      async function copyText(text, msg = "Copied") {
+        try {
+          await navigator.clipboard.writeText(text);
+          toast(msg);
+        } catch {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            toast(msg);
+          } catch {
+            toast("Copy failed");
+          } finally {
+            ta.remove();
+          }
+        }
+      }
+
+      function extractUuid(raw) {
+        const m = String(raw || "").trim().match(UUID_RE);
+        return m ? m[0].toLowerCase() : "";
+      }
+
+      function authHeaders() {
+        const headers = { "Content-Type": "application/json" };
+        const pw = $("app-password").value;
+        if (pw) headers["x-app-password"] = pw;
+        return headers;
+      }
+
+      // Mode switch
+      function switchMode(mode) {
+        const isSession = mode === "session";
+        $("tab-session").setAttribute("aria-selected", String(isSession));
+        $("tab-api").setAttribute("aria-selected", String(!isSession));
+        $("panel-session").hidden = !isSession;
+        $("panel-api").hidden = isSession;
+      }
+      $("tab-session").addEventListener("click", () => switchMode("session"));
+      $("tab-api").addEventListener("click", () => switchMode("api"));
+
+      // Show/hide secret toggles
+      document.querySelectorAll("[data-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const input = $(btn.dataset.toggle);
+          const show = input.type === "password";
+          input.type = show ? "text" : "password";
+          btn.setAttribute("aria-label", show ? "Hide value" : "Show value");
+        });
+      });
+
+      // Live chat ID validation & char counts
+      $("chat-url").addEventListener("input", () => {
+        const raw = $("chat-url").value.trim();
+        const el = $("chat-id-status");
+        if (!raw) {
+          el.className = "label-hint";
+          el.textContent = "UUID extracted automatically";
+          return;
+        }
+        const id = extractUuid(raw);
+        if (id) {
+          el.className = "chip ok";
+          el.textContent = `ID: ${id.slice(0, 8)}…${id.slice(-4)}`;
+        } else {
+          el.className = "chip err";
+          el.textContent = "No UUID found";
+        }
+      });
+
+      $("session-prompt").addEventListener("input", () => {
+        const n = $("session-prompt").value.length;
+        $("session-char-count").textContent = `${n.toLocaleString()} char${n === 1 ? "" : "s"}`;
+      });
+
+      $("api-prompt").addEventListener("input", () => {
+        const n = $("api-prompt").value.length;
+        $("api-char-count").textContent = `${n.toLocaleString()} char${n === 1 ? "" : "s"}`;
+      });
+
+      $("api-model").addEventListener("change", () => {
+        $("custom-model-wrap").hidden = $("api-model").value !== "__custom__";
+      });
+
+      $("btn-open-chat").addEventListener("click", async () => {
+        const rawUrl = $("chat-url").value.trim();
+        const id = extractUuid(rawUrl);
+        const prompt = $("session-prompt").value;
+        const url = rawUrl && /^https?:\/\//i.test(rawUrl)
+          ? rawUrl
+          : id
+            ? `https://claude.ai/chat/${id}`
+            : "";
+        if (!url) {
+          toast("Enter a valid Claude chat URL first");
+          $("chat-url").focus();
+          return;
+        }
+        if (prompt) await copyText(prompt, "Prompt copied — opening chat");
+        window.open(url, "_blank", "noopener,noreferrer");
+      });
+
+      $("btn-copy-session-reply").addEventListener("click", () => {
+        copyText($("session-response-body").textContent, "Reply copied");
+      });
+
+      // Helper to read our backend's normalized SSE stream
+      async function readSse(res, handlers) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const frames = buffer.split("\n\n");
+          buffer = frames.pop() ?? "";
+
+          for (const frame of frames) {
+            let eventName = "message";
+            const dataLines = [];
+            for (const line of frame.split("\n")) {
+              if (line.startsWith("event:")) eventName = line.slice(6).trim();
+              else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+            }
+            if (!dataLines.length) continue;
+            let data;
+            try {
+              data = JSON.parse(dataLines.join("\n"));
+            } catch {
+              continue;
+            }
+            if (eventName === "chunk" && handlers.onChunk) handlers.onChunk(data.text || "");
+            else if (eventName === "meta" && handlers.onMeta) handlers.onMeta(data);
+            else if (eventName === "error" && handlers.onError) handlers.onError(data.message || "Stream error");
+          }
+        }
+      }
+
+      // --- Panel 1 Submit: /api/send ---
+      $("btn-session-stop").addEventListener("click", () => state.sessionAbort?.abort());
+
+      $("session-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const sessionKey = $("session-key").value.trim();
+        const chatUrl = $("chat-url").value.trim();
+        const orgId = $("org-id").value.trim();
+        const timezone = $("timezone-input").value.trim() || "UTC";
+        const prompt = $("session-prompt").value;
+
+        if (!sessionKey) {
+          toast("Enter your Claude sessionKey");
+          $("session-key").focus();
+          return;
+        }
+        if (!extractUuid(chatUrl)) {
+          toast("Enter a valid Claude chat URL");
+          $("chat-url").focus();
+          return;
+        }
+        if (!prompt.trim()) {
+          toast("Enter a prompt");
+          $("session-prompt").focus();
+          return;
+        }
+
+        const card = $("session-response-card");
+        const metaEl = $("session-response-meta");
+        const bodyEl = $("session-response-body");
+        const sendBtn = $("btn-session-send");
+        const stopBtn = $("btn-session-stop");
+
+        card.hidden = false;
+        metaEl.textContent = "Sending via Render server…";
+        bodyEl.className = "response-body";
+        bodyEl.textContent = "";
+        const cursor = document.createElement("span");
+        cursor.className = "cursor";
+        bodyEl.appendChild(cursor);
+
+        sendBtn.disabled = true;
+        stopBtn.hidden = false;
+        const controller = new AbortController();
+        state.sessionAbort = controller;
+
+        let fullText = "";
+        let streamError = "";
+
+        try {
+          const res = await fetch("/api/send", {
+            method: "POST",
+            signal: controller.signal,
+            headers: authHeaders(),
+            body: JSON.stringify({ sessionKey, chatUrl, orgId, prompt, timezone }),
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || `HTTP ${res.status}`);
+          }
+
+          metaEl.textContent = "Streaming reply…";
+          await readSse(res, {
+            onMeta: (m) => {
+              if (m.orgId && !$("org-id").value.trim()) {
+                $("org-id").value = m.orgId;
+              }
+            },
+            onChunk: (text) => {
+              fullText += text;
+              bodyEl.textContent = fullText;
+              bodyEl.appendChild(cursor);
+            },
+            onError: (msg) => {
+              streamError = msg;
+            },
+          });
+
+          cursor.remove();
+          if (streamError) {
+            metaEl.textContent = "Error";
+            bodyEl.className = "response-body error";
+            bodyEl.textContent = fullText ? `${fullText}\n\n[Error: ${streamError}]` : streamError;
+          } else {
+            metaEl.textContent = fullText ? "Done" : "Completed (empty reply)";
+            if (!fullText) bodyEl.textContent = "(No text returned)";
+          }
+        } catch (err) {
+          cursor.remove();
+          if (err.name === "AbortError") {
+            metaEl.textContent = "Stopped";
+          } else {
+            metaEl.textContent = "Request failed";
+            bodyEl.className = "response-body error";
+            bodyEl.textContent = err.message;
+          }
+        } finally {
+          state.sessionAbort = null;
+          sendBtn.disabled = false;
+          stopBtn.hidden = true;
+        }
+      });
+
+      // --- Panel 2 Submit: /api/messages ---
+      function appendMsg(role, text, metaText = "") {
+        $("api-thread").hidden = false;
+        $("btn-api-clear").hidden = false;
+
+        const wrap = document.createElement("div");
+        wrap.className = `msg ${role}`;
+        const head = document.createElement("div");
+        head.className = "msg-role";
+        const who = document.createElement("span");
+        who.textContent = role === "user" ? "You" : role === "assistant" ? "Claude" : "Error";
+        const meta = document.createElement("span");
+        meta.className = "msg-meta";
+        meta.textContent = metaText;
+        head.append(who, meta);
+
+        const body = document.createElement("div");
+        body.textContent = text;
+        wrap.append(head, body);
+        $("api-thread").appendChild(wrap);
+        wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        return { wrap, who, meta, body };
+      }
+
+      $("btn-api-clear").addEventListener("click", () => {
+        state.apiMessages = [];
+        $("api-thread").innerHTML = "";
+        $("api-thread").hidden = true;
+        $("btn-api-clear").hidden = true;
+        toast("Thread cleared");
+      });
+
+      $("btn-api-stop").addEventListener("click", () => state.apiAbort?.abort());
+
+      $("api-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const apiKey = $("api-key").value.trim();
+        const selected = $("api-model").value;
+        const model = selected === "__custom__" ? $("api-custom-model").value.trim() : selected;
+        const maxTokens = Math.max(1, parseInt($("api-max-tokens").value, 10) || 2048);
+        const system = $("api-system").value.trim();
+        const prompt = $("api-prompt").value.trim();
+
+        if (!apiKey) {
+          toast("Enter your Anthropic API key");
+          $("api-key").focus();
+          return;
+        }
+        if (!model) {
+          toast("Enter a model ID");
+          $("api-custom-model").focus();
+          return;
+        }
+        if (!prompt) {
+          toast("Enter a prompt");
+          $("api-prompt").focus();
+          return;
+        }
+
+        state.apiMessages.push({ role: "user", content: prompt });
+        appendMsg("user", prompt);
+        $("api-prompt").value = "";
+        $("api-char-count").textContent = "0 chars";
+
+        const ui = appendMsg("assistant", "", model);
+        const cursor = document.createElement("span");
+        cursor.className = "cursor";
+        ui.body.appendChild(cursor);
+
+        const sendBtn = $("btn-api-send");
+        const stopBtn = $("btn-api-stop");
+        sendBtn.disabled = true;
+        stopBtn.hidden = false;
+
+        const controller = new AbortController();
+        state.apiAbort = controller;
+        let fullText = "";
+        let streamError = "";
+        let usage = null;
+
+        try {
+          const res = await fetch("/api/messages", {
+            method: "POST",
+            signal: controller.signal,
+            headers: authHeaders(),
+            body: JSON.stringify({ apiKey, model, maxTokens, system, messages: state.apiMessages }),
+          });
+
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || `HTTP ${res.status}`);
+          }
+
+          await readSse(res, {
+            onChunk: (text) => {
+              fullText += text;
+              ui.body.textContent = fullText;
+              ui.body.appendChild(cursor);
+            },
+            onMeta: (m) => {
+              usage = m;
+            },
+            onError: (msg) => {
+              streamError = msg;
+            },
+          });
+
+          cursor.remove();
+          if (streamError) throw new Error(streamError);
+          if (fullText) {
+            state.apiMessages.push({ role: "assistant", content: fullText });
+            const parts = [model];
+            if (usage && (usage.inputTokens != null || usage.outputTokens != null)) {
+              parts.push(`${usage.inputTokens ?? "?"} in / ${usage.outputTokens ?? "?"} out`);
+            }
+            ui.meta.textContent = parts.join(" · ");
+          } else {
+            ui.body.textContent = "(No text returned)";
+          }
+        } catch (err) {
+          cursor.remove();
+          if (err.name === "AbortError") {
+            if (fullText) state.apiMessages.push({ role: "assistant", content: fullText });
+            ui.meta.textContent = `${model} · stopped`;
+          } else {
+            state.apiMessages.pop();
+            ui.wrap.className = "msg error";
+            ui.who.textContent = "Error";
+            ui.body.textContent = err.message;
+          }
+        } finally {
+          state.apiAbort = null;
+          sendBtn.disabled = false;
+          stopBtn.hidden = true;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
